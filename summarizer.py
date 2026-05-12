@@ -149,7 +149,7 @@ Do not invent details that are not present in the reviews.
 
 def summarize_with_gemini(prompt: str) -> str | None:
 
-    api_key = "AIzaSyC7X10yUoUCSbCB76wn1dcfFUbjvEl4FuM"
+    api_key = "YOUR_API_KEY"
 
     try:
         from google import genai
