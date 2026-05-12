@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Studio — AI Review Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080c14;
+    --surface: #0e1520;
+    --surface2: #141d2e;
+    --surface3: #1a2438;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --text-primary: #f0f4fc;
+    --text-secondary: #8a99b8;
+    --text-muted: #4d5e7a;
+    --accent: #4f8ef7;
+    --accent-glow: rgba(79,142,247,0.15);
+    --accent-dim: rgba(79,142,247,0.08);
+    --positive: #22d3a0;
+    --positive-bg: rgba(34,211,160,0.1);
+    --negative: #f75a5a;
+    --negative-bg: rgba(247,90,90,0.1);
+    --mixed: #f5a623;
+    --mixed-bg: rgba(245,166,35,0.1);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 64px 0 48px;
+    text-align: center;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(79,142,247,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  .logo-badge span.dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 6vw, 54px);
+    font-weight: 400;
+    color: var(--text-primary);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 16px;
+    color: var(--text-secondary);
+    font-weight: 300;
+  }
+
+  /* ── Section label ── */
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Panel ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    margin-bottom: 20px;
+    transition: border-color var(--transition);
+  }
+
+  .panel:hover {
+    border-color: var(--border-hover);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .panel-icon {
+    width: 36px; height: 36px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(79,142,247,0.18);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .panel-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .panel-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 300;
+    margin-top: 1px;
+  }
+
+  /* ── Textarea ── */
+  .textarea-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color var(--transition), background var(--transition);
+    min-height: 90px;
+  }
+
+  textarea:focus {
+    border-color: rgba(79,142,247,0.4);
+    background: var(--surface3);
+  }
+
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 10px 18px;
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(79,142,247,0.25);
+  }
+
+  .btn-primary:hover {
+    background: #6aa3f9;
+    box-shadow: 0 0 28px rgba(79,142,247,0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+    background: var(--surface2);
+  }
+
+  .btn-danger-ghost {
+    background: transparent;
+    border: 1px solid rgba(247,90,90,0.2);
+    color: var(--negative);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+
+  .btn-danger-ghost:hover {
+    background: var(--negative-bg);
+    border-color: rgba(247,90,90,0.35);
+  }
+
+  /* ── Batch review items ── */
+  .review-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 12px;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .review-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .review-num {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .review-item textarea {
+    min-height: 68px;
+    margin-bottom: 0;
+  }
+
+  /* ── Results ── */
+  .results-area {
+    margin-top: 20px;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  .sentiment-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .sentiment-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .sentiment-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: capitalize;
+  }
+
+  .sentiment-tag.positive {
+    background: var(--positive-bg);
+    color: var(--positive);
+    border: 1px solid rgba(34,211,160,0.2);
+  }
+
+  .sentiment-tag.negative {
+    background: var(--negative-bg);
+    color: var(--negative);
+    border: 1px solid rgba(247,90,90,0.2);
+  }
+
+  .sentiment-tag.mixed {
+    background: var(--mixed-bg);
+    color: var(--mixed);
+    border: 1px solid rgba(245,166,35,0.2);
+  }
+
+  .sentiment-tag::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* ── Aspect cards ── */
+  .aspects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .aspect-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    transition: border-color var(--transition);
+  }
+
+  .aspect-card:hover { border-color: var(--border-hover); }
+
+  .aspect-clause {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    line-height: 1.5;
+    font-style: italic;
+    padding-left: 10px;
+    border-left: 2px solid var(--border-hover);
+  }
+
+  .aspect-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .aspect-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--surface3);
+    padding: 3px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  /* ── Batch result items ── */
+  .batch-review-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .batch-review-body {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .summary-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  /* ── Loading state ── */
+  .loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border-hover);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .empty-state .icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    opacity: 0.4;
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    padding: 16px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Results section label ── */
+  .results-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 20px 0 12px;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding-top: 48px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <div class="logo-badge"><span class="dot"></span> AI-Powered Analysis</div>
+    <h1>Sentiment <em>Studio</em></h1>
+    <p class="subtitle">Understand the voice behind every review — instantly.</p>
+  </header>
+
+  <!-- Single Review Panel -->
+  <div class="section-label">Single review</div>
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-icon">🔍</div>
+      <div>
+        <div class="panel-title">Analyze a review</div>
+        <div class="panel-desc">Deep aspect-level sentiment breakdown</div>
+      </div>
+    </div>
+    <div class="textarea-wrap">
+      <textarea id="singleText" placeholder="Paste a review here — e.g. "The camera is stunning but the battery life is frustrating…""></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="singleAnalyze()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Analyze review
+      </button>
+      <button class="btn btn-ghost" onclick="document.getElementById('singleText').value=''; document.getElementById('singleOut').innerHTML=''">Clear</button>
+    </div>
+    <div id="singleOut"></div>
+  </div>
+
+  <!-- Batch Panel -->
+  <div class="section-label" style="margin-top: 32px;">Batch analysis</div>
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-icon">📊</div>
+      <div>
+        <div class="panel-title">Analyze multiple reviews</div>
+        <div class="panel-desc">Aggregate sentiment with an AI-generated summary</div>
+      </div>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="addReview()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add review
+      </button>
+      <button class="btn btn-primary" onclick="batchAnalyze()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Analyze all
+      </button>
+    </div>
+    <div id="batchOut"></div>
+  </div>
+
+  <footer>Built with the Anthropic API &nbsp;·&nbsp; Sentiment Studio</footer>
+</div>
+
+<script>
+let reviewCount = 0;
+
+function addReview() {
+  reviewCount++;
+  const wrap = document.createElement('div');
+  wrap.className = 'review-item';
+  wrap.innerHTML = `
+    <div class="review-item-header">
+      <span class="review-num">Review ${reviewCount}</span>
+      <button class="btn btn-danger-ghost" onclick="this.closest('.review-item').remove()">✕ Remove</button>
+    </div>
+    <textarea placeholder="Paste review text here…"></textarea>
+  `;
+  document.getElementById('list').appendChild(wrap);
+}
+
+function sentimentTag(s) {
+  const cls = (s || '').toLowerCase();
+  return `<span class="sentiment-tag ${cls}">${cls || 'unknown'}</span>`;
+}
+
+function showLoading(el) {
+  el.innerHTML = `<div class="loading-indicator"><div class="spinner"></div> Analyzing with AI…</div>`;
+}
+
+function singleAnalyze() {
+  const review = document.getElementById('singleText').value.trim();
+  if (!review) return;
+  const out = document.getElementById('singleOut');
+  showLoading(out);
+
+  fetch('/predict', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ review })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const sentiment = (data.sentiment || '').toLowerCase();
+    const aspects = data.aspects || [];
+    let html = `
+      <div class="results-area">
+        <div class="result-divider"></div>
+        <div class="sentiment-header">
+          <span class="sentiment-label">Overall sentiment</span>
+          ${sentimentTag(sentiment)}
+        </div>`;
+
+    if (aspects.length === 0) {
+      html += `<div class="empty-state"><div class="icon">🔎</div>No specific aspects detected in this review.</div>`;
+    } else {
+      html += `<p class="results-section-label">Aspect breakdown · ${aspects.length} found</p><div class="aspects-grid">`;
+      aspects.forEach(item => {
+        html += `
+          <div class="aspect-card">
+            <div class="aspect-clause">${item.clause || '—'}</div>
+            <div class="aspect-meta">
+              <span class="aspect-name">${item.aspect || 'general'}</span>
+              ${sentimentTag(item.sentiment)}
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `</div>`;
+    out.innerHTML = html;
+  })
+  .catch(() => {
+    out.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div>Could not connect to the API. Make sure the server is running.</div>`;
+  });
+}
+
+function batchAnalyze() {
+  const reviews = [];
+  document.querySelectorAll('#list textarea').forEach(t => {
+    if (t.value.trim()) reviews.push(t.value.trim());
+  });
+  if (reviews.length === 0) return;
+  const out = document.getElementById('batchOut');
+  showLoading(out);
+
+  fetch('/batch_predict', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reviews })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const overall = (data.overall_sentiment || '').toLowerCase();
+    const sentiments = data.sentiments || [];
+    const positiveCount = sentiments.filter(s => s && s.toLowerCase() === 'positive').length;
+    const negativeCount = sentiments.filter(s => s && s.toLowerCase() === 'negative').length;
+    const mixedCount = sentiments.length - positiveCount - negativeCount;
+
+    let html = `
+      <div class="results-area">
+        <div class="result-divider"></div>
+        <div class="sentiment-header">
+          <span class="sentiment-label">Overall sentiment</span>
+          ${sentimentTag(overall)}
+        </div>
+        <div class="stats-bar">
+          <div class="stat-item">
+            <span class="stat-value">${reviews.length}</span>
+            <span class="stat-label">Total reviews</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" style="color: var(--positive)">${positiveCount}</span>
+            <span class="stat-label">Positive</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" style="color: var(--negative)">${negativeCount}</span>
+            <span class="stat-label">Negative</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" style="color: var(--mixed)">${mixedCount}</span>
+            <span class="stat-label">Mixed</span>
+          </div>
+        </div>`;
+
+    if (data.summary) {
+      html += `<p class="results-section-label">AI summary</p>
+               <div class="summary-box">${data.summary}</div>`;
+    }
+
+    html += `<p class="results-section-label" style="margin-top:20px">Reviews · ${reviews.length}</p>`;
+    reviews.forEach((r, i) => {
+      html += `
+        <div class="batch-review-card">
+          <div class="batch-review-body">${r}</div>
+          ${sentimentTag(sentiments[i])}
+        </div>`;
+    });
+
+    html += `</div>`;
+    out.innerHTML = html;
+  })
+  .catch(() => {
+    out.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div>Could not connect to the API. Make sure the server is running.</div>`;
+  });
+}
+
+// Add one review slot on load
+addReview();
+</script>
+</body>
+</html>
